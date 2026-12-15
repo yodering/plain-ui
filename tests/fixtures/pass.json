@@ -1,0 +1,13 @@
+{
+  "settings": {
+    "title": "Subtitles",
+    "autoGenerate": "Auto-generate captions",
+    "save": "Save changes"
+  },
+  "errors": {
+    "network": "Connection lost. Check your network and try again."
+  },
+  "empty": {
+    "projects": "No projects yet."
+  }
+}

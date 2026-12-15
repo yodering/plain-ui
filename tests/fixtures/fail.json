@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "title": "Subtitles",
+    "subtitle": "Manage your subtitle settings and customize how captions appear.",
+    "helperText": "Toggle this switch to turn captions on."
+  },
+  "hero": {
+    "headline": "Elevate your video workflow with cutting-edge captions",
+    "tagline": "Not just a transcription tool, but a complete studio."
+  },
+  "errors": {
+    "generic": "Oops! Something went a little sideways."
+  }
+}
