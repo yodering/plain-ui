@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { lintFile } from "../scripts/lint-copy.mjs";
@@ -111,6 +112,30 @@ test("fail.md catches markdown prose tropes", () => {
   ]) {
     assert.ok(rules.has(rule), `Expected rule "${rule}" in fail.md. Got: ${[...rules].join(", ")}`);
   }
+});
+
+test("pass-visual.tsx produces zero findings on near misses", () => {
+  const findings = lintFile(fixture("pass-visual.tsx"), { mode: "app" });
+  assert.deepEqual(findings, [], `Unexpected findings: ${JSON.stringify(findings, null, 2)}`);
+});
+
+test("fail-visual.tsx reports every line marked with an expected rule", () => {
+  const file = fixture("fail-visual.tsx");
+  const hits = new Set(lintFile(file, { mode: "app" }).map((f) => `${f.line}:${f.rule}`));
+  const expected = fs
+    .readFileSync(file, "utf8")
+    .split("\n")
+    .flatMap((line, i) => {
+      const m = line.match(/expect: ([\w-]+)/);
+      return m ? [`${i + 1}:${m[1]}`] : [];
+    });
+  assert.ok(expected.length > 0);
+  assert.deepEqual(expected.filter((e) => !hits.has(e)), [], `Got: ${[...hits].join(", ")}`);
+});
+
+test("separators in JSON flag middots and allow vue-i18n plurals", () => {
+  const findings = lintFile(fixture("separators.json"), { mode: "app" });
+  assert.deepEqual(findings.map((f) => `${f.line}:${f.rule}`), ["2:separator-characters"]);
 });
 
 console.log(`\nTests: ${passed} passed, ${failed} failed.`);

@@ -26,6 +26,7 @@ const DEFAULT_IGNORE_DIRS = new Set([
   ".output",
   "coverage",
   ".turbo",
+  ".claude",
 ]);
 
 const SKIP_JSON_BASENAMES = new Set([
@@ -197,6 +198,84 @@ const EMOJI_PREFIX_PATTERN = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?\s+\
 const DRAMATIC_FRAGMENT_PATTERN =
   /(?:^|\s)([A-Z][A-Za-z0-9'-]+(?:\s+[A-Za-z0-9'-]+){0,2}\.\s+){2,}[A-Z][A-Za-z0-9'-]+(?:\s+[A-Za-z0-9'-]+){0,2}\.(?:\s|$)/;
 
+// Middots and bullets between words. Skips browser tab titles, masks (••••), and Catalan (col·lecció).
+const SEPARATOR_PATTERN = /^(?!.*(?:document\.title|<title\b)).*?(?:(?<![·•\p{L}])[·•](?![·•])|&(?:middot|bull);)/u;
+const PIPE_SEPARATOR_PATTERN = /(?:^|\s)\|(?:\s|$)/;
+const SEPARATOR_MESSAGE = "Don't join words with separator characters; use a layout that fits the content.";
+
+// Leaves dates and times alone ("05 Jan", "09 AM").
+const ZERO_PADDED_PATTERN =
+  /^0[1-9](?:$|\s*[.)/:—–-]\s+\p{L}|\s+(?!(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|am|pm)\w*\b)\p{L})/iu;
+
+const VAGUE_BUTTON_PATTERN = /^(?:submit|ok|okay|confirm|proceed|yes|no|go|click here)$/i;
+const BUTTON_KINDS = new Set([
+  "button", "alertdialogaction", "prop:confirmText", "prop:cta", "prop:ctaLabel",
+]);
+
+const SUBLABEL_KINDS = new Set([
+  "prop:helperText", "prop:helpText", "formdescription", "fielddescription", "helpertext",
+]);
+
+// Literal machine text, plus slots where zero-padding or caps are data.
+const MACHINE_TEXT_KINDS = new Set(["code", "pre", "kbd", "samp", "option", "td", "time"]);
+
+const MODAL_TAGS = new Set([
+  "dialog", "alertdialog", "modal", "sheet", "drawer", "dialog.root", "alertdialog.root",
+]);
+
+const BOX_TAGS = new Set(["div", "section", "article", "aside", "li"]);
+
+// Matched against the whole file with comments masked, so they also reach icons,
+// chart props, and strings inside expressions.
+const SOURCE_RULES = [
+  {
+    rule: "separator-characters",
+    severity: "error",
+    re: SEPARATOR_PATTERN,
+    message: SEPARATOR_MESSAGE,
+  },
+  {
+    rule: "zero-padded-number",
+    severity: "error",
+    re: /\b(?:num|number|step|index)\s*:\s*["'`]0[1-9]["'`]/,
+    message: "Drop zero-padded numbering; use an ordered list when order matters.",
+  },
+  {
+    rule: "sparkles-icon",
+    severity: "error",
+    re: /\b\w*IconSparkles?\w*|\b\w*SparklesIcon\b|<\w*Sparkles?\b|\bicon\s*[:=]\s*[{"']?\s*\w*sparkles?\b/i,
+    message: "Pick an icon that matches the meaning.",
+  },
+  {
+    rule: "curved-chart",
+    severity: "error",
+    re: /\btype=["'](?:monotone\w*|natural|basis\w*|cardinal\w*)["']|\bcurve(?:Monotone[XY]|Natural|Basis|Cardinal|CatmullRom)\b/,
+    message: "Draw charts with straight lines.",
+  },
+  {
+    rule: "accent-left-border",
+    severity: "error",
+    re: /\bborder-?left\s*:\s*["'`]?\s*[2-9]px\s+solid(?!\s+var\(--border\b)/i,
+    message: "Remove the colored left border.",
+  },
+  {
+    rule: "decorative-effect",
+    severity: "warn",
+    re: /\b(?:linear|radial|conic)-gradient\(/,
+    message: "Remove decorative gradients and glows.",
+  },
+];
+
+const COLOR_BORDER_TOKEN =
+  /^border-(?:[ls]-)?(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|primary|accent|brand|destructive|danger|warning|success|info)(?:[-/]|$)/;
+const LEFT_BORDER_TOKEN = /^border-[ls](?!-(?:0|transparent)$)(?:-|$)/;
+const EFFECT_TOKEN =
+  /^(?:bg-(?:gradient|linear|radial|conic)-|blur-(?:2xl|3xl)$|(?:drop-)?shadow-\[0_0_(?!0(?:px)?_))/;
+const WEIGHT_VARIANT_TOKEN =
+  /(?:^|:)(?:hover|active|aria-[^:]+|data-[^:]+):font-(?:medium|semibold|bold)$/;
+const WEIGHT_CONDITION =
+  /(?:active|selected|current)[^?&\n]{0,40}(?:\?|&&)\s*["'`][^"'`]*\bfont-(?:medium|semibold|bold)\b/i;
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -267,6 +346,18 @@ function extractAttr(attrString, attrName) {
   return m[1] ?? m[2] ?? m[3] ?? null;
 }
 
+/** Splits a class expression into utilities with their variants (md:, hover:) removed. */
+function classTokens(classText) {
+  const raw = classText.split(/[\s"'`]+/).filter(Boolean);
+  return { raw, base: raw.map((t) => t.replace(/^(?:(?:[\w@/-]|\[[^\]]*\])+:)+/, "")) };
+}
+
+function isBorderedBox(tagLower, className) {
+  if (tagLower === "card") return true;
+  const { base } = classTokens(className);
+  return BOX_TAGS.has(tagLower) && base.includes("border") && base.some((t) => /^rounded/.test(t));
+}
+
 // ---------------------------------------------------------------------------
 // Extractors
 // ---------------------------------------------------------------------------
@@ -304,6 +395,7 @@ function extractUiItems(source, ext) {
 
   const elements = [];
   const strings = [];
+  const nested = [];
 
   // 1. Stack-based tag extractor so nested containers (<main>, <section>, <div>)
   //    never swallow their inner headings, spans, paragraphs, and buttons.
@@ -355,11 +447,26 @@ function extractUiItems(source, ext) {
       }
     } else if (!isSelfClosing) {
       const className = extractAttr(rawAttrs, "className") || extractAttr(rawAttrs, "class") || "";
+      const line = getLineNumber(source, match.index);
+      // `useState<Card>` is a type argument that never closes, so it can't be a parent.
+      const isTypeArg = /[\w$]/.test(clean[match.index - 1] ?? "");
+      const isModal = !isTypeArg && MODAL_TAGS.has(tagLower);
+      const isBox = !isTypeArg && isBorderedBox(tagLower, className);
+      if (isModal && stack.some((el) => el.isModal)) {
+        nested.push({ rule: "nested-modal", severity: "error", line, snippet: full,
+          message: "Don't open a modal inside a modal; use a different mechanism." });
+      }
+      if (isBox && stack.some((el) => el.isBox)) {
+        nested.push({ rule: "nested-borders", severity: "warn", line, snippet: full,
+          message: "Don't put a bordered box inside another; separate groups with space." });
+      }
       stack.push({
         rawTag,
         tagLower,
         className,
-        line: getLineNumber(source, match.index),
+        isModal,
+        isBox,
+        line,
         contentStart: match.index + full.length,
       });
     }
@@ -396,7 +503,7 @@ function extractUiItems(source, ext) {
 
   // Sort elements by line for adjacency checks (eyebrow + heading + subtitle)
   elements.sort((a, b) => a.line - b.line);
-  return { elements, strings };
+  return { elements, strings, nested, clean };
 }
 
 function extractJsonStrings(source) {
@@ -719,7 +826,50 @@ function checkString(item, mode, isUiFile, findings, filePath) {
     );
   }
 
-  // 18. Standalone meta-subtitle in JSON/props (e.g. settings.subtitle: "Manage your ...")
+  // 18. Separator characters. UI files get the middot check from SOURCE_RULES.
+  //     Pipes are skipped in JSON (vue-i18n plurals) and titles ("Page | Site").
+  if (
+    isUiFile
+      ? PIPE_SEPARATOR_PATTERN.test(text) &&
+        !MACHINE_TEXT_KINDS.has(kind) &&
+        kind !== "title" &&
+        kind !== "prop:title"
+      : kind.startsWith("json:") && SEPARATOR_PATTERN.test(text)
+  ) {
+    add("separator-characters", "error", SEPARATOR_MESSAGE);
+  }
+
+  if (isUiFile && !MACHINE_TEXT_KINDS.has(kind)) {
+    // 19. Zero-padded numbering
+    if (ZERO_PADDED_PATTERN.test(text)) {
+      add(
+        "zero-padded-number",
+        "error",
+        "Drop zero-padded numbering; use an ordered list when order matters."
+      );
+    }
+
+    // 20. All-caps copy. Needs two words and one of 5+ letters so acronyms pass.
+    if (/\s/.test(text) && text === text.toUpperCase() && /[A-Z]{5,}/.test(text)) {
+      add("all-caps", "warn", "Write in sentence case.");
+    }
+  }
+
+  // 21. Vague buttons
+  if (BUTTON_KINDS.has(kind) && VAGUE_BUTTON_PATTERN.test(text)) {
+    add("vague-button", "error", 'Name the exact action ("Create key").');
+  }
+
+  // 22. Text under an input
+  if (SUBLABEL_KINDS.has(kind)) {
+    add(
+      "input-sublabel",
+      "warn",
+      "Give an input one label. Keep text below it only for an error; move the rest to a tooltip."
+    );
+  }
+
+  // 23. Standalone meta-subtitle in JSON/props (e.g. settings.subtitle: "Manage your ...")
   if (
     (kind.includes("subtitle") || kind.includes("description") || kind.includes("helperText")) &&
     SUBTITLE_ECHO_OPENERS.some((re) => re.test(text))
@@ -748,6 +898,22 @@ function checkUiStructure(elements, mode, findings, filePath) {
         severity: "error",
         rule: "fake-telemetry",
         message: "Do not animate or display perpetual status badges on normal states.",
+        snippet: truncateSnippet(cur.text),
+      });
+    }
+
+    const { base } = classTokens(cur.className);
+    if (
+      mode === "app" &&
+      (HEADING_TAGS.has(cur.tagLower) || SUBTITLE_TAGS.has(cur.tagLower)) &&
+      base.some((t) => /^max-w-(?!full$|none$)/.test(t))
+    ) {
+      findings.push({
+        file: filePath,
+        line: cur.line,
+        severity: "warn",
+        rule: "text-max-width",
+        message: "Let text use the width of the page container.",
         snippet: truncateSnippet(cur.text),
       });
     }
@@ -788,7 +954,7 @@ function checkUiStructure(elements, mode, findings, filePath) {
         line: prev.line,
         severity: "warn",
         rule: "unnecessary-eyebrow",
-        message: "Drop category eyebrows above headings in app UI unless they show dynamic data.",
+        message: "Drop category eyebrows above headings.",
         snippet: truncateSnippet(`${prev.text} -> ${cur.text}`),
       });
     }
@@ -816,6 +982,61 @@ function checkUiStructure(elements, mode, findings, filePath) {
   }
 }
 
+function checkSource(clean, findings, filePath) {
+  const add = (index, snippet, rule, severity, message) => {
+    findings.push({
+      file: filePath,
+      line: getLineNumber(clean, index),
+      severity,
+      rule,
+      message,
+      snippet: truncateSnippet(snippet),
+    });
+  };
+
+  const lines = clean.split("\n");
+  let offset = 0;
+  for (const line of lines) {
+    for (const { rule, severity, re, message } of SOURCE_RULES) {
+      if (re.test(line)) add(offset, line, rule, severity, message);
+    }
+    offset += line.length + 1;
+  }
+
+  // className="...", class="...", :class="...", className={cn("...", active && "...")}
+  const classRe =
+    /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/g;
+  let match;
+  while ((match = classRe.exec(clean)) !== null) {
+    const value = match[1] ?? match[2] ?? match[3] ?? "";
+    const { raw, base } = classTokens(value);
+    const report = (...args) => add(match.index, value, ...args);
+
+    if (base.includes("uppercase")) {
+      report("all-caps", "warn", "Write in sentence case.");
+    }
+    if (base.some((t) => LEFT_BORDER_TOKEN.test(t)) && base.some((t) => COLOR_BORDER_TOKEN.test(t))) {
+      report("accent-left-border", "error", "Remove the colored left border.");
+    }
+    if (base.some((t) => EFFECT_TOKEN.test(t))) {
+      report("decorative-effect", "warn", "Remove decorative gradients and glows.");
+    }
+    // Small and round, so skeleton avatars using animate-pulse pass.
+    const isDot =
+      base.includes("rounded-full") && base.some((t) => /^(?:size|w|h)-(?:1|1\.5|2|2\.5|3)$/.test(t));
+    if (base.includes("animate-ping") || (isDot && base.includes("animate-pulse"))) {
+      report("fake-telemetry", "error", "Remove the pulsing dot.");
+    }
+    if (raw.some((t) => WEIGHT_VARIANT_TOKEN.test(t)) || WEIGHT_CONDITION.test(value)) {
+      report(
+        "weight-shift",
+        "error",
+        "Don't change font weight on hover or selection; it shifts the layout. Use color or background."
+      );
+    }
+  }
+}
+
 export function lintFile(filePath, options = {}) {
   const ext = path.extname(filePath).toLowerCase();
   if (!SUPPORTED_EXTS.has(ext)) return [];
@@ -839,8 +1060,12 @@ export function lintFile(filePath, options = {}) {
       checkString(item, mode, false, findings, filePath);
     }
   } else {
-    const { elements, strings } = extractUiItems(source, ext);
+    const { elements, strings, nested, clean } = extractUiItems(source, ext);
     checkUiStructure(elements, mode, findings, filePath);
+    checkSource(clean, findings, filePath);
+    for (const n of nested) {
+      findings.push({ ...n, file: filePath, snippet: truncateSnippet(n.snippet) });
+    }
     for (const item of strings) {
       checkString(item, mode, true, findings, filePath);
     }
