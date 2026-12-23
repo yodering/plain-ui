@@ -30,6 +30,16 @@ export function VisualSlop({ isActive, user, plan }) {
       <a className={cn("text-sm", isActive && "font-semibold")}>Home</a> {/* expect: weight-shift */}
       <a className="data-[state=active]:font-bold">Home</a> {/* expect: weight-shift */}
       <Line type="monotone" dataKey="total" /> {/* expect: curved-chart */}
+      <h2>Where you get them</h2> {/* expect: clause-heading */}
+      <h1>Analytics that <em>just works</em></h1> {/* expect: accented-headline */}
+      <h1>Analytics that <span className="text-blue-600">just works</span></h1> {/* expect: accented-headline */}
+      <p>It knows a promise from a passing thought.</p> {/* expect: personified-product */}
+      <p>Something went wrong. Please try again.</p> {/* expect: vague-error */}
+      <p>Trusted by 10,000+ teams</p> {/* expect: unsourced-proof */}
+      <span>Acme Inc</span> {/* expect: placeholder-data */}
+      <a href="/docs">Read the docs →</a> {/* expect: arrow-label */}
+      <div className="hover:-translate-y-1">Plan</div> {/* expect: decorative-motion */}
+      <h2>Pay for hours, not seats</h2> {/* expect: negative-positive-restatement */}
       <div className="rounded-lg border p-4">
         <div className="rounded border p-2">Plan</div> {/* expect: nested-borders */}
       </div>

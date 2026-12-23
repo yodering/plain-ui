@@ -9,13 +9,13 @@ Default limits for UI and web text. Exceed a limit only when omitting the text w
 | Eyebrow / kicker above heading | **0 words** | Omit. |
 | Page heading (`h1`) | **1–3 words** | Plain noun (`Billing`, `API Keys`, `Subtitles`). |
 | Page subtitle under `h1` | **0 words** | Omit. |
-| Card / section heading (`h2`/`h3`) | **1–4 words** | Plain noun or short verb phrase. |
+| Card / section heading (`h2`/`h3`) | **1–4 words** | Plain noun. Never a clause (`Where you get them`). |
 | Card description | **0 words** | Omit when the controls or data inside make the card self-evident. |
 | Toggle / checkbox label | **1–4 words** | Name the state or outcome (`Auto-generate captions`). Go longer to state a consequence (`Make projects public to anyone with the link`). |
 | Text under an input or toggle | **0 words** | Errors only. Secondary detail goes in a tooltip. |
 | Tooltip | **1 sentence** | Helpful detail the user can act without. |
 | Button label | **1–3 words** | Verb + object (`Save changes`, `Delete key`, `Export CSV`). Never an instruction (`Select items to import`). |
-| Form placeholder | **0–3 words** | Concrete format example (`sk_live_...`, `alex@example.com`) or empty. |
+| Form placeholder | **0–3 words** | Format example (`sk_live_...`, `name@example.com`) or empty. Search fields say what they search (`Search customers`). A sample name looks like a typed value. |
 | Empty state | **1 line + CTA** | `"No webhooks yet"` + `[Add webhook]`. Hide the section if the user can't add the data. |
 | Loading state | **0–2 words** | One skeleton in the shape of the final layout. `Saving...` inside a button. |
 | Error message | **1–2 sentences** | What failed + next action. |

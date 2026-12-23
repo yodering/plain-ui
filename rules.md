@@ -8,8 +8,11 @@ Paste this file into `AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, Copilot instruct
 - Use words customers understand, with one term per concept on every surface. Keep codebase details, tech stack, prompt briefs, and field names out of the UI.
 - Put helpful but secondary explanations in tooltips. Keep them off the page as sublabels or walls of text. Never hide something the user must know in a tooltip.
 - Show each fact once per page.
-- Give each input one label. Add a line below it only to show an error. Placeholders show an example (`alex@company.com`) or stay empty.
-- Write plain, literal copy. No slogans, cute headings, or "X, not Y" phrasing.
+- Give each input one label. Add a line below it only to show an error. Placeholders show a format (`name@company.com`) or stay empty. A search field says what it searches (`Search customers`).
+- Write plain, literal copy. No slogans, puns, metaphors, cute headings, or "X, not Y" phrasing.
+- Headings are nouns that name the thing: `Channels`, `Quiet hours`, `Sales`. Never a clause like `Where you get them`.
+- Cut reassurance about things that don't change (`Your inbox is not affected`, `There is nothing to set up`).
+- State only facts you were given. Don't invent metrics, customers, testimonials, or guarantees.
 - Buttons name the exact action (`Create key`, never `Submit`).
 - No eyebrow labels, subtitles that narrate the heading, zero-padded numbering (`01`, `02`), or all caps.
 - Never join words with separator characters (`word · word`, `a | b`). Use a layout that fits the content.
@@ -23,7 +26,8 @@ Paste this file into `AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, Copilot instruct
 - Never use a colored left border as an accent.
 - Use a badge only for an exception the user must notice (`Offline`, `Payment failed`), never for the default case or plain metadata.
 - Use color only for meaning.
-- No glows, gradients, pulsing dots, emoji prefixes, or decorative icons.
+- No glows, gradients, pulsing dots, emoji prefixes, or decorative icons, including icons in tinted squares and arrows after link text.
+- No scroll reveals, hover lifts, or count-up numbers. Motion responds to an action.
 - Never use `IconSparkles`. Pick an icon that matches the meaning.
 - Hide a section that doesn't apply. Show an empty state with a CTA only when the user can add the missing data.
 
@@ -52,25 +56,30 @@ Paste this file into `AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, Copilot instruct
 ## Consistency
 
 - Reuse the existing component, and apply each change to all sibling pages.
-- Keep pages simple but not bland, with one strong visual anchor.
-- Match the product's existing style. Don't replace a generic SaaS look with serif editorial styling or `//` prefixes.
+- Keep pages simple but not bland, with one strong visual anchor. The anchor is content: a chart, a table, a photo, or the product itself. A block of color is not an anchor.
+- Take color, type, and shape from the product's brand or existing code. With neither, ask. If you can't ask, take one accent from something physical in this subject (its packaging, signage, tools, or materials) and use it only for actions and state.
+- Style a headline as one piece. No accented, italic, or highlighted word.
 - Show logos instead of words whenever possible for brands, dependencies, and integrations.
 - Use monospace only for literal machine text (code, commands, IDs) and the existing button and badge themes. Dropdown and menu options use the body font.
 - Draw charts with straight lines and square marks. Always show isolated points.
 
 ## English
 
-- State what something is. Cut `Not just X, but Y`, `It's not X, it's Y`, `No X. Just Y.`, and `Stop X. Start Y.`
-- Replace hype verbs and vague adjectives with a concrete verb or a measured result.
+- State what something is or does. Drop the option you rejected: no `Not just X, but Y`, `It's not X, it's Y`, `X rather than Y`, or `less X, more Y`.
+- Software has no thoughts or posture. It doesn't know, refuse, sit, carry, or say. Write what happens: `returns an error`, `is stored in`, `includes`.
+- Use `is` and `has`. Replace hype and vague adjectives with a number or a fact, or cut them.
+- Don't announce importance (`This matters because`). Give the fact.
+- Don't set up a reveal (`Deleting code is easy. Knowing which branch is the hard part.`). Say the second part.
 - Cut trailing `-ing` clauses that pad a claim (`..., enabling teams to...`).
-- Cut stacked fragments (`Fast. Reliable. Scalable.`), fake ranges (`From solo founders to global enterprises`), and rhetorical questions.
-- Cut filler adverbs (`easily`, `simply`, `quickly`).
-- Don't default to lists of three.
+- Cut stacked fragments, fake ranges (`From solo founders to global enterprises`), rhetorical questions, and filler adverbs.
+- List as many items as there are. Don't round to three.
 - Avoid em-dash pivots, bold-lead colon lists, and exclamation marks.
+- Vary sentence length. Don't chop everything into short sentences to avoid these patterns.
 
 ## Process
 
 - For a large redesign, draw about 3 structurally different options in the design tool (Paper, Figma, Subframe), then wait for a choice before coding.
 - Study Mobbin or an alternative for inspiration and best practices.
 - Critique your own screen, then delete more, before showing it.
+- When cutting, keep links, actions, input labels, `alt` and `aria-label` text, and anything tied to real state.
 - When removing UI, delete the props, state, queries, and styles that only it used.

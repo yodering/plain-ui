@@ -91,13 +91,14 @@ const BADGE_TAGS = new Set(["span", "div", "badge", "pill", "status", "tag", "ch
 
 const NEGATIVE_POSITIVE_PATTERNS = [
   /\bnot\s+just\s+(?:a|an|another|about|for)?\s*[^.!?\n]{2,65}(?:,\s*but\b|[—–-]\s*it['’]?s\b|;\s*it['’]?s\b|,\s*it['’]?s\b|\.\s*it['’]?s\b)/i,
-  /\b(?:it['’]?s|this\s+isn['’]?t|that['’]?s|we['’]?re)\s+not\s+(?:just\s+)?(?:a|an|another)?\s*[^.!?\n]{2,55}(?:[—–-]\s*(?:it['’]?s|we['’]?re)|,\s*(?:it['’]?s|but\b|we['’]?re)|\.\s*(?:it['’]?s|we['’]?re))/i,
+  /\b(?:it['’]?s|this\s+isn['’]?t|that['’]?s|we['’]?re)\s+not\s+(?:just\s+)?(?:a|an|another)?\s*[^.!?\n]{2,55}(?:[—–-]\s*(?:it['’]?s|we['’]?re)|,\s*(?:it['’]?s|but\s+(?:an?|the|about)\b|we['’]?re)|\.\s*(?:it['’]?s|we['’]?re))/i,
   /\bthis\s+isn['’]?t\s+(?:just\s+)?(?:a|an|another)?\s*[^.!?\n]{2,55}\.\s*it['’]?s\b/i,
-  /\bnot\s+(?:a|an|just)\s+[^.!?\n]{2,35}\.\s*(?:not\s+(?:a|an)\s+[^.!?\n]{2,35}\.\s*)?(?:a|an|it['’]?s)\s+\w+/i,
+  /^not\s+(?:a|an|just|another)\s+[^.!?\n]{2,35}\.\s*(?:not\s+(?:a|an)\s+[^.!?\n]{2,35}\.\s*)?(?:a|an|it['’]?s)\s+\w+/i,
   /\bno\s+[a-z][a-z\s-]{1,28}[.,;]\s*just\s+[a-z]/i,
   /\bstop\s+[a-z]+ing\b[^.!?\n]{0,55}[.,;]\s*start\s+[a-z]+ing\b/i,
   /\b(?:built|designed|made)\s+for\s+[^.,!?\n]{2,35},\s*not\s+[^.,!?\n]{2,35}/i,
-  /\b[a-z]{3,20},\s+not\s+[a-z]{3,20}\b/i,
+  // Only as the end of a sentence: "Pay for hours, not seats". Skips "Today, not having a phone...".
+  /\b[a-z]{3,20},\s+not\s+(?:an?\s+|the\s+|just\s+)?[a-z-]{3,20}(?:\s+[a-z-]{3,20})?[.!]?$/i,
 ];
 
 const CONTROL_OVEREXPLANATION_PATTERNS = [
@@ -125,7 +126,7 @@ const HAPPY_TALK_PATTERNS = [
 
 const HARD_BUZZWORDS = [
   /\bsupercharg(?:e|es|ed|ing)\b/i,
-  /\bunleash(?:es|ed|ing)?\b/i,
+  /\bunleash(?:es|ed|ing)?\s+(?:the|your|today|true|new)\b/i, // Unleash is also a product name
   /\brevolutioniz(?:e|es|ed|ing)\b/i,
   /\breimagin(?:e|es|ed|ing)\b/i,
   /\bgame[- ]changer\b/i,
@@ -144,12 +145,18 @@ const HARD_BUZZWORDS = [
 
 const SOFT_BUZZWORDS = [
   /\bstreamlin(?:e|es|ed|ing)\b/i,
-  /\bleverag(?:e|es|ed|ing)\b/i,
-  /\bharness(?:es|ed|ing)?\b/i,
+  /\bleverag(?:e|es|ed|ing)\s+(?:the|our|your|its|existing|an?|ai)\b/i,
+  /\bharness(?:es|ed|ing)?\s+(?:the|your)\b/i,
   /\bholistic\b/i,
   /\btransform\s+your\b/i,
   /\bbuilt\s+for\s+modern\s+teams\b/i,
-  /\bstands\s+as\s+a\s+testament\s+to\b/i,
+  /\btestament\s+to\b/i,
+  /\b(?:serves|stands)\s+as\s+(?:an?|the)\b/i,
+  /\bboasts\s+(?:an?|the|over)\b/i,
+  /\b(?:pivotal|vibrant|meticulous(?:ly)?|showcas(?:e|es|ing))\b/i,
+  /\bload-bearing\b/i,
+  /\bwithout\s+(?:sacrificing|compromising)\b/i,
+  /\b(?:matters\s+because|matters\s+more\s+than|distinction\s+matters)\b/i,
 ];
 
 const CONTEXT_LEAKAGE_PATTERNS = [
@@ -191,7 +198,7 @@ const SUBTITLE_ECHO_OPENERS = [
 
 const STATIC_BADGE_WORDS = /^(?:active|live|online|ready|synced|verified|optimal|operational|system\s+ready|system\s+online)$/i;
 
-const MONO_EYEBROW_TEXT = /^(?:\/\/\s*|0?\d\s*[—–\-/|]\s*)[A-Z0-9\s\-_/:|]{2,}$/;
+const MONO_EYEBROW_TEXT = /^(?=.*[A-Z]{2})(?:\/\/\s*|0?\d\s*[—–\-/|]\s*)[A-Z0-9\s\-_/:|]{2,}$/;
 
 const EMOJI_PREFIX_PATTERN = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?\s+\S/u;
 
@@ -224,6 +231,21 @@ const MODAL_TAGS = new Set([
 ]);
 
 const BOX_TAGS = new Set(["div", "section", "article", "aside", "li"]);
+
+// "Where you get them", "How the store is doing". Questions are fine in an FAQ.
+const CLAUSE_HEADING_PATTERN = /^(?:what|where|when|how|who|why)\s+(?!to\b)[^?]+$/i;
+
+// The product as a character: "It knows a promise from a passing thought".
+const PERSONIFIED_PATTERN =
+  /\b(?:it|(?:the|your)\s+(?:app|page|tool|server|build|code|test|script|file|system))\s+(?:knows|refuses|remembers|understands|carries|sits|says\s+(?:so(?!\s+far)|when)|never\s+forgets|gets\s+out\s+of\s+your\s+way)\b/i;
+
+const VAGUE_ERROR_PATTERN =
+  /^(?:something went wrong|an? (?:unexpected |unknown )?error (?:has )?occurred)[.!]?(?:\s*please try again(?: later)?[.!]?)?$/i;
+
+const UNSOURCED_PROOF_PATTERN =
+  /\b(?:trusted|loved|used)\s+by\s+(?:over\s+|more\s+than\s+)?(?:[\d,.]+[km]?\+?|thousands|millions|teams|developers|leading)\b|\bjoin\s+(?:over\s+|more\s+than\s+)?(?:[\d,.]{3,}[km]?\+?|\d+[km]\+?|thousands)\b/i;
+
+const PLACEHOLDER_DATA_PATTERN = /\b(?:acme\s+(?:inc|corp)\b|john\s+doe|jane\s+doe|lorem\s+ipsum)/i;
 
 // Matched against the whole file with comments masked, so they also reach icons,
 // chart props, and strings inside expressions.
@@ -259,6 +281,12 @@ const SOURCE_RULES = [
     message: "Remove the colored left border.",
   },
   {
+    rule: "decorative-motion",
+    severity: "warn",
+    re: /\bwhileInView\b|\bdata-aos=|\bhover:-translate-y-|\bhover:scale-1|\banimate-bounce\b/,
+    message: "Keep motion that answers an action. Remove scroll reveals, hover lifts, and bounces.",
+  },
+  {
     rule: "decorative-effect",
     severity: "warn",
     re: /\b(?:linear|radial|conic)-gradient\(/,
@@ -268,6 +296,8 @@ const SOURCE_RULES = [
 
 const COLOR_BORDER_TOKEN =
   /^border-(?:[ls]-)?(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|primary|accent|brand|destructive|danger|warning|success|info)(?:[-/]|$)/;
+const ACCENT_TEXT_TOKEN =
+  /^(?:italic|underline|bg-clip-text|text-transparent|(?:text|bg|decoration)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|primary|accent|brand)(?:[-/]|$))/;
 const LEFT_BORDER_TOKEN = /^border-[ls](?!-(?:0|transparent)$)(?:-|$)/;
 const EFFECT_TOKEN =
   /^(?:bg-(?:gradient|linear|radial|conic)-|blur-(?:2xl|3xl)$|(?:drop-)?shadow-\[0_0_(?!0(?:px)?_))/;
@@ -300,15 +330,15 @@ function significantWords(text) {
     .filter((w) => w.length > 2 && !STOPWORDS.has(w));
 }
 
-function overlapRatio(a, b) {
-  const wordsA = new Set(significantWords(a));
-  const wordsB = new Set(significantWords(b));
-  if (wordsA.size === 0 || wordsB.size === 0) return 0;
+/** Share of the heading's words the subtitle repeats. One shared word is normal ("Replace card"). */
+function echoRatio(heading, subtitle) {
+  const wordsA = new Set(significantWords(heading));
+  const wordsB = new Set(significantWords(subtitle));
   let shared = 0;
   for (const w of wordsA) {
     if (wordsB.has(w)) shared++;
   }
-  return shared / Math.min(wordsA.size, wordsB.size);
+  return shared < 2 ? 0 : shared / wordsA.size;
 }
 
 function inferMode(filePath, explicitMode) {
@@ -855,6 +885,26 @@ function checkString(item, mode, isUiFile, findings, filePath) {
     }
   }
 
+  // Headings in app screens name a thing. Docs and landing pages may use "How it works".
+  if (isUiFile && mode === "app" && HEADING_TAGS.has(kind) && CLAUSE_HEADING_PATTERN.test(text)) {
+    add("clause-heading", "warn", 'Name the thing with a noun ("Channels", not "Where you get them").');
+  }
+  if (PERSONIFIED_PATTERN.test(text)) {
+    add("personified-product", "warn", "Say what the software does; it has no thoughts or posture.");
+  }
+  if (VAGUE_ERROR_PATTERN.test(text)) {
+    add("vague-error", "error", "Say what failed and how to recover.");
+  }
+  if (UNSOURCED_PROOF_PATTERN.test(text)) {
+    add("unsourced-proof", "warn", "Remove the claim unless it is real and names a source.");
+  }
+  if (isUiFile && PLACEHOLDER_DATA_PATTERN.test(text)) {
+    add("placeholder-data", "warn", "Replace starter content with real or realistic data.");
+  }
+  if (isUiFile && (kind === "a" || kind === "link" || kind === "button") && /→$|^→\s*\S/.test(text)) {
+    add("arrow-label", "warn", "Remove the arrow from the label.");
+  }
+
   // 21. Vague buttons
   if (BUTTON_KINDS.has(kind) && VAGUE_BUTTON_PATTERN.test(text)) {
     add("vague-button", "error", 'Name the exact action ("Create key").');
@@ -962,12 +1012,13 @@ function checkUiStructure(elements, mode, findings, filePath) {
     // 2. Heading-Subtitle Echo
     if (nextIsSubtitle) {
       const startsWithMeta = SUBTITLE_ECHO_OPENERS.some((re) => re.test(next.text));
+      const isConfirm = cur.text.endsWith("?"); // the consequence belongs here
       const isEmptyState = /^no\s+[^.!?]{1,40}\b(?:yet|found|configured|created|available)\.?$/i.test(
         next.text
       );
       const wordCount = next.text.split(/\s+/).length;
-      const echoOverlap = overlapRatio(cur.text, next.text);
-      if (startsWithMeta || (mode === "app" && !isEmptyState && wordCount >= 6 && echoOverlap >= 0.5)) {
+      const echoOverlap = echoRatio(cur.text, next.text);
+      if (startsWithMeta || (mode === "app" && !isEmptyState && !isConfirm && wordCount >= 6 && echoOverlap >= 0.5)) {
         findings.push({
           file: filePath,
           line: next.line,
@@ -993,6 +1044,18 @@ function checkSource(clean, findings, filePath) {
       snippet: truncateSnippet(snippet),
     });
   };
+
+  // <h1>Analytics that <em>just works</em></h1>. A whole-heading wrapper is fine.
+  const accentRe =
+    /<h[12]\b[^>]*>((?:(?!<\/h[12]>)[\s\S])*?)<(?:em|i|mark|span)\b([^>]*)>(?:(?!<\/h[12]>)[\s\S])*<\/h[12]>/g;
+  let heading;
+  while ((heading = accentRe.exec(clean)) !== null) {
+    const tagIsAccent = /<(?:em|i|mark)\b/.test(heading[0]);
+    const { base } = classTokens(extractAttr(heading[2], "className") || extractAttr(heading[2], "class") || "");
+    if (stripMarkupTags(heading[1]) && (tagIsAccent || base.some((t) => ACCENT_TEXT_TOKEN.test(t)))) {
+      add(heading.index, stripMarkupTags(heading[0]), "accented-headline", "warn", "Style the whole headline the same.");
+    }
+  }
 
   const lines = clean.split("\n");
   let offset = 0;
@@ -1069,6 +1132,20 @@ export function lintFile(filePath, options = {}) {
     for (const item of strings) {
       checkString(item, mode, true, findings, filePath);
     }
+  }
+
+  // One "rather than" is ordinary English. Models use it about four times as often as people.
+  const prose = source.replace(/`[^`\n]*`/g, (m) => " ".repeat(m.length));
+  const frames = [...prose.matchAll(/\brather\s+than\b|\bless\s+(?:like|about)\b[^.!?\n]{2,60}\bmore\s+(?:like|about)\b/gi)];
+  if (frames.length >= 3 && source.split(/\s+/).length / frames.length < 400) {
+    findings.push({
+      file: filePath,
+      line: getLineNumber(source, frames[0].index),
+      severity: "warn",
+      rule: "contrast-frame",
+      message: `"rather than" or "less X, more Y" appears ${frames.length} times. State the choice; drop the rejected option.`,
+      snippet: frames[0][0],
+    });
   }
 
   // Deduplicate identical (file, line, rule) hits and sort by line number

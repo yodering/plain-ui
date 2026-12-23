@@ -13,6 +13,19 @@ export function NearMisses({ isActive, error }) {
       <span>col·lecció</span>
       <span>05 Jan 2026</span>
       <span>HTTP API</span>
+      <span>08/29</span>
+      <span>LaunchDarkly, Unleash, Flagsmith</span>
+      <h2>How to connect</h2>
+      <h2>How do I cancel?</h2>
+      <h1>Checkout errors <span className="text-muted-foreground">#4127</span></h1>
+      <h2>Replace card</h2>
+      <p>The new card is used from your next invoice.</p>
+      <h2>Resolve incident?</h2>
+      <p>Requests are still failing. This stops all pages for the incident.</p>
+      <p>Today, not having a phone would lock you out.</p>
+      <p>Something went wrong with the Stripe connection. Reconnect your account.</p>
+      <a href="/cards">← Cards</a>
+      <p>This is what it says so far.</p>
       <option>01</option>
       <code>DELETE | PATCH</code>
       <TextField error={!!error} helperText={error} />

@@ -14,6 +14,8 @@ Stating what something is not before stating what it is wastes words and reads l
 | `No X. Just Y.` | `No clutter. Just focus.` | `Keyboard-first issue tracking.` |
 | `Stop X. Start Y.` | `Stop wasting hours on spreadsheets. Start shipping.` | `Generate monthly forecasts from Stripe in 30 seconds.` |
 | `X, not Y` | `Built for speed, not bloat.` | `Loads in under 50ms.` |
+| `X rather than Y` | `A retry overwrites the file rather than creating a duplicate.` | `A retry overwrites the file.` |
+| `less X, more Y` | `Less like a form and more like a conversation.` | `Ask questions in plain English.` |
 
 ## 2. Trailing Participle Padding (`-ing` Clauses)
 
@@ -40,6 +42,8 @@ Stacked 1-3 word sentences add false punchiness without carrying facts.
 
 ## 5. Empty Intensifiers & Filler Adverbs
 
+Current models use most of these far less than 2024 models did. They still appear in older copy and templates.
+
 Swap abstract hype verbs for literal verbs that describe what the software executes.
 
 * **Hype verbs:** *supercharge, elevate, unlock, unleash, empower, revolutionize, reimagine, transform, leverage, harness, streamline*
@@ -55,3 +59,21 @@ Swap abstract hype verbs for literal verbs that describe what the software execu
 * **Bold-lead colon bullets:** Vary prose or use plain list items (`**Fast:** Runs locally` repeated 6 times reads like generated output).
 * **Rule of three:** Lists can have 2, 4, or 5 items. Single strong adjectives beat triplets (`fast, reliable, and scalable`).
 * **Exclamation marks:** Keep them out of settings, errors, and routine confirmations.
+
+## 7. Plain-Sounding Slop
+
+Newer models avoid hype and write short, quiet, clever sentences instead. The words are plain and the habit is just as repetitive. These examples come from Opus 5.6 output with no rules.
+
+| Habit | Before | After |
+| :--- | :--- | :--- |
+| Clause as a heading | `Where you get them` / `What you hear about` / `When they can reach you` | `Channels` / `Events` / `Quiet hours` |
+| Status as a heading | `How the store is doing` | `Sales` |
+| Software with a mind | `It knows a promise from a passing thought` | `Lists only tasks someone agreed to` |
+| Software with posture | `The check sits in front of the queue and refuses stale jobs.` | `The queue returns an error for stale jobs.` |
+| Pun on the product | `31 flags flying. 9 can come down.` | `9 of 31 flags are unused` |
+| Setup and reveal | `Deleting code is easy. Knowing which branch your users are on is the hard part.` | `Shows which branch your users are on before it deletes code.` |
+| Reassurance | `Outside these hours, email and phone notifications wait. Your inbox is not affected.` | `Hold email and phone notifications outside these hours` |
+| Soft metaphor | `Turn the volume down on a project without leaving it.` | *(delete; the project list and its menu show this)* |
+| Announced importance | `This matters because retries can run twice.` | `Retries can run twice.` |
+
+Don't fix these by chopping every sentence to the same length. Join related facts, and let one sentence run longer than the next.
