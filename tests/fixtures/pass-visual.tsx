@@ -28,6 +28,8 @@ export function NearMisses({ isActive, error }) {
       <p>This is what it says so far.</p>
       <option>01</option>
       <code>DELETE | PATCH</code>
+      <p>{!deckId && decks.length !== 1 && (<b>{counts[0]}</b>)}</p>
+      <p>{ratings.map((r, i) => { return <b key={r}>{Math.round({ n: counts[i]! / 2 }.n)}</b>; })}</p>
       <TextField error={!!error} helperText={error} />
       <blockquote className="border-l-2 border-border pl-4">Quoted reply</blockquote>
       <div className="size-10 animate-pulse rounded-full bg-muted" />

@@ -845,7 +845,8 @@ function checkString(item, mode, isUiFile, findings, filePath) {
   if (
     isUiFile &&
     mode === "app" &&
-    /!/.test(text) &&
+    // `!deckId`, `!==` and `counts[i]!` are JSX code left in the text.
+    /(?<!\])!(?![\w=(!])/.test(text) &&
     !kind.startsWith("prop:aria") &&
     text.length > 3
   ) {
