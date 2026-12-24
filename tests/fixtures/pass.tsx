@@ -1,6 +1,6 @@
 import React from "react";
 
-// Clean App UI: single plain heading, direct controls, helper text only for real side effects
+// Clean App UI: single plain heading, direct controls, consequences stated in labels
 export function SettingsPage() {
   return (
     <main>
@@ -17,10 +17,9 @@ export function SettingsPage() {
       <section>
         <h2>Public profile</h2>
         <label>
-          <span>Make projects public</span>
+          <span>Make projects public to anyone with the link</span>
           <input type="checkbox" />
         </label>
-        <p>Anyone with your link can view these projects.</p>
       </section>
 
       <section>
