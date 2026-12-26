@@ -27,14 +27,15 @@ Paste this file into `AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, Copilot instruct
 - Use a badge only for an exception the user must notice (`Offline`, `Payment failed`), never for the default case or plain metadata.
 - Use color only for meaning.
 - No glows, gradients, pulsing dots, emoji prefixes, or decorative icons, including icons in tinted squares and arrows after link text.
-- No scroll reveals, hover lifts, or count-up numbers. Motion responds to an action.
 - Never use `IconSparkles`. Pick an icon that matches the meaning.
 - Hide a section that doesn't apply. Show an empty state with a CTA only when the user can add the missing data.
 
 ## Layout
 
+- Choose the structure from the task: a table to compare, a list to work through, one column to fill in.
 - Use proximity: related items sit close together, and larger gaps between groups give the page visual breaks.
 - Put each control next to the thing it changes.
+- Fit real data: long names, missing values, zero, one, and thousands of items.
 - Keep the main content above the fold on a 14-inch laptop, and check narrow widths.
 - Give each view one dominant element.
 - Use the shared page container. Inside it, use the available width before wrapping or truncating, and don't add extra max widths to text.
@@ -52,6 +53,24 @@ Paste this file into `AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, Copilot instruct
 - Empty: `No API keys yet` and `[Create key]`.
 - Error: what failed and how to recover, in 1-2 sentences. No apologies or jokes.
 - Confirm: the exact action in both title and button (`Delete key?` and `[Delete key]`).
+- Check a field after the user leaves it. After a failed submit, keep everything they typed.
+- Keep a form's submit button enabled until the request is in flight.
+
+## Access
+
+- Use `button` for actions and `a` for links. Everything works from the keyboard, with a visible focus ring.
+- Give icon-only buttons an `aria-label` and meaningful images `alt` text.
+- Text contrast is at least 4.5:1, or 3:1 for large text and control outlines. Never show meaning by color alone.
+- Touch targets are at least 44px on phones. Nothing is reachable only by hover.
+- Never block zoom or paste. Set each input's `type` and `autocomplete`.
+
+## Motion
+
+- Motion responds to an action. No scroll reveals, hover lifts, or count-up numbers.
+- Don't animate keyboard shortcuts or anything people do constantly.
+- Move and resize with `transform`, and fade with `opacity`. Use `ease-out` and stay under 300ms. Dialogs and drawers may take up to 500ms.
+- The user can reverse an animation halfway, and never waits for one.
+- With reduced motion on, fade or don't animate.
 
 ## Consistency
 
@@ -80,6 +99,6 @@ Paste this file into `AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, Copilot instruct
 
 - For a large redesign, draw about 3 structurally different options in the design tool (Paper, Figma, Subframe), then wait for a choice before coding.
 - Study Mobbin or an alternative for inspiration and best practices.
-- Critique your own screen, then delete more, before showing it.
+- Open the rendered screen, do its main task, and delete more before showing it.
 - When cutting, keep links, actions, input labels, `alt` and `aria-label` text, and anything tied to real state.
 - When removing UI, delete the props, state, queries, and styles that only it used.

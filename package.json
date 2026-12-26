@@ -1,6 +1,6 @@
 {
   "name": "plain-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Model-agnostic skill, ruleset, and zero-dependency linter for eliminating AI writing patterns and UI microcopy bloat.",
   "type": "module",
   "bin": {

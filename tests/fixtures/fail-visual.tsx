@@ -40,6 +40,17 @@ export function VisualSlop({ isActive, user, plan }) {
       <a href="/docs">Read the docs →</a> {/* expect: arrow-label */}
       <div className="hover:-translate-y-1">Plan</div> {/* expect: decorative-motion */}
       <h2>Pay for hours, not seats</h2> {/* expect: negative-positive-restatement */}
+      <button className="transition-all">Save changes</button> {/* expect: transition-all */}
+      <div style={{ transition: "all 200ms" }}>Plan</div> {/* expect: transition-all */}
+      <div className="transition-[left,width] duration-200">Plan</div> {/* expect: layout-animation */}
+      <div className="duration-200 ease-in">Plan</div> {/* expect: ease-in */}
+      <button className="outline-none">Save changes</button> {/* expect: removed-focus */}
+      <button onClick={() => remove(id)}><Trash2 className="size-4" /></button> {/* expect: unnamed-control */}
+      <a href="/settings"><svg viewBox="0 0 16 16"><path d="M0 0" /></svg></a> {/* expect: unnamed-control */}
+      <img src="/team.jpg" /> {/* expect: missing-alt */}
+      <div onClick={() => open(id)}>Plan</div> {/* expect: fake-button */}
+      <input tabIndex={2} /> {/* expect: positive-tabindex */}
+      <meta name="viewport" content="width=device-width, maximum-scale=1" /> {/* expect: blocked-zoom */}
       <div className="rounded-lg border p-4">
         <div className="rounded border p-2">Plan</div> {/* expect: nested-borders */}
       </div>

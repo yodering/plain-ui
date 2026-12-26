@@ -42,6 +42,7 @@ Opus 5.6, one run per brief, so read these as direction and not as precise effec
 | Listing the known default looks and saying to avoid them | 9 of 10 pages came out green or teal, against 0 of 10 before the list. Removed. |
 | Taking one accent from the subject, used only for actions and state | 6 of 10 green or teal. Landing pages varied and app screens mostly did not. A real brand color is still the only full fix. |
 | `Placeholders show an example` | Search fields showed names like `Denise Okafor`, which look typed in. Now `Search customers`. |
+| Access and Motion sections, structure and real-data rules, on 4 briefs | Word counts stayed level (296 and 290). Linter findings went from 2 to 0. Form controls gained visible outlines, and sample data included long names. |
 
 Naming a default to avoid can create the next one. Prefer a rule that says what to do.
 
@@ -54,6 +55,20 @@ These are popular advice, but measured poorly in the Mnemosyne study or occur of
 - A single em dash. Current models range from far below the human rate to well above it.
 - One use of `rather than`. The linter reports three or more in a short file.
 - Passive voice and adverbs in general. Fix them when they hide who acts or add nothing.
+
+## Left out of the borrowed references
+
+Checked December 2026. These are in the projects credited in the README and conflict with a rule here.
+
+| Advice | Source | Kept instead |
+| :--- | :--- | :--- |
+| Limit text to 60 to 75 characters a line | UI UX Pro Max, Impeccable, Anthropic | Text uses the page container |
+| Helper text under complex inputs | UI UX Pro Max | Errors only, with detail in a tooltip |
+| At least eight sections on a landing page | taste-skill | Sections stop when the questions do |
+| Fixed fonts, radii, and palettes | no-slop-ui, UI UX Pro Max | Values come from the brand or the subject |
+| Dealt or random themes | Hallmark, taste-skill | A direction chosen from references |
+| A scored critique with two reviewing agents | Impeccable | One ordered pass |
+| Staggered entrances and one scroll reveal | Emil Kowalski, Hallmark | Motion responds to an action |
 
 ## Updating
 
