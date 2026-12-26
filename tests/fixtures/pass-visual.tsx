@@ -39,6 +39,22 @@ export function NearMisses({ isActive, error }) {
       <Card>
         <input className="rounded border" />
       </Card>
+      <button className="transition-colors ease-in-out outline-none focus-visible:ring-2">Save changes</button>
+      <div className="transition-[height] duration-200">Details</div>
+      <button aria-label="Delete key"><Trash2 className="size-4" /></button>
+      <button><Trash2 className="size-4" /><span className="sr-only">Delete key</span></button>
+      <button><Trans id="save" /></button>
+      <button>{label}</button>
+      <button {...props}><Trash2 /></button>
+      <a href="/"><img src="/logo.svg" alt="Northwind" /></a>
+      <img src="/texture.png" alt="" />
+      <Image {...image} />
+      <div onClick={(e) => e.stopPropagation()}>Menu</div>
+      <div role="button" tabIndex={0} onClick={open} onKeyDown={open}>Plan</div>
+      <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=10" />
+      <div className="fixed inset-0" onClick={() => close()} />
+      <div onClick={() => input.current?.focus()}><input aria-label="Search" /></div>
+      <DialogContent className="outline-none">Details</DialogContent>
       <Dialog>Rename project</Dialog>
       <AlertDialog>Delete project?</AlertDialog>
     </main>

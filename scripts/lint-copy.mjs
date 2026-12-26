@@ -292,6 +292,24 @@ const SOURCE_RULES = [
     re: /\b(?:linear|radial|conic)-gradient\(/,
     message: "Remove decorative gradients and glows.",
   },
+  {
+    rule: "transition-all",
+    severity: "warn",
+    re: /\btransition\s*:\s*["'`]?\s*all\b/,
+    message: "Name the properties that change.",
+  },
+  {
+    rule: "blocked-zoom",
+    severity: "error",
+    re: /\buser-scalable\s*=\s*(?:no|0)\b|\bmaximum-scale\s*=\s*1(?:\.0+)?(?![\d.])|\buserScalable\s*:\s*false\b|\bmaximumScale\s*:\s*1(?:\.0+)?(?![\d.])/,
+    message: "Let people zoom.",
+  },
+  {
+    rule: "positive-tabindex",
+    severity: "error",
+    re: /\btabindex\s*=\s*["'{]\s*["']?[1-9]/i,
+    message: "Put elements in the right order in the markup; use only 0 or -1.",
+  },
 ];
 
 const COLOR_BORDER_TOKEN =
@@ -301,6 +319,12 @@ const ACCENT_TEXT_TOKEN =
 const LEFT_BORDER_TOKEN = /^border-[ls](?!-(?:0|transparent)$)(?:-|$)/;
 const EFFECT_TOKEN =
   /^(?:bg-(?:gradient|linear|radial|conic)-|blur-(?:2xl|3xl)$|(?:drop-)?shadow-\[0_0_(?!0(?:px)?_))/;
+// Height is left out because accordions need it.
+const LAYOUT_TRANSITION_TOKEN =
+  /^transition-\[(?:[^\]]*,)?(?:width|top|left|right|bottom|inset|margin|padding)(?:-[a-z]+)?(?:,|\])/;
+const FOCUS_STYLE_TOKEN =
+  /focus(?:-visible|-within)?(?:\/[\w-]+)?:(?:!?)(?:ring|border|bg|shadow|underline|outline(?!-(?:none|hidden|0)$))/;
+const FOCUSABLE_TAG = /^(?:a|button|input|textarea|select|summary)$|(?:Button|Input|Textarea|Trigger|Link)$/;
 const WEIGHT_VARIANT_TOKEN =
   /(?:^|:)(?:hover|active|aria-[^:]+|data-[^:]+):font-(?:medium|semibold|bold)$/;
 const WEIGHT_CONDITION =
@@ -382,6 +406,21 @@ function classTokens(classText) {
   return { raw, base: raw.map((t) => t.replace(/^(?:(?:[\w@/-]|\[[^\]]*\])+:)+/, "")) };
 }
 
+function hasAttr(attrs, name) {
+  return new RegExp(`(?:^|\\s):?${name}(?=[\\s=]|$)`, "i").test(attrs);
+}
+
+const hasSpread = (attrs) => /\{\s*\.\.\.|\bv-bind=/.test(attrs);
+
+/** True for a button or link holding only an icon. Skips children that may render their own text. */
+function isUnnamedControl(attrs, inner) {
+  if (hasSpread(attrs) || ["aria-label", "aria-labelledby", "title"].some((a) => hasAttr(attrs, a))) return false;
+  if (!/<[A-Za-z]/.test(inner) || inner.replace(/<[^>]+>/g, "").trim()) return false;
+  if (/<svg\b/i.test(inner)) return !/\b(?:aria-label|alt)=/.test(inner);
+  // A lone component with only styling props, such as <Trash2 className="size-4" />.
+  return /^\s*<(?:[A-Z]\w*|i)\b(?:\s+(?:class|className|size|stroke|strokeWidth|color|aria-hidden)(?:=(?:"[^"]*"|\{[^{}]*\}))?)*\s*(?:\/>|>\s*<\/i>)\s*$/.test(inner);
+}
+
 function isBorderedBox(tagLower, className) {
   if (tagLower === "card") return true;
   const { base } = classTokens(className);
@@ -437,6 +476,24 @@ function extractUiItems(source, ext) {
     const [full, isClosing, rawTag, rawAttrs, isSelfClosing] = match;
     const tagLower = rawTag.toLowerCase();
 
+    if (!isClosing) {
+      const at = (rule, severity, message) =>
+        nested.push({ rule, severity, line: getLineNumber(source, match.index), snippet: full, message });
+      if (/^(?:img|Image)$/.test(rawTag) && !hasAttr(rawAttrs, "alt") && !hasSpread(rawAttrs)) {
+        at("missing-alt", "error", 'Describe the image in alt, or use alt="" if it is decorative.');
+      }
+      if (
+        /^(?:div|span|li)$/.test(rawTag) &&
+        /(?:^|\s)(?:onClick|onclick|@click|on:click)\s*=/.test(rawAttrs) &&
+        // Backdrops and wrappers that focus their own input have a keyboard path already.
+        !/stopPropagation|aria-hidden|\.focus\(|\binset-0\b/.test(rawAttrs) &&
+        !hasAttr(rawAttrs, "role") &&
+        !hasSpread(rawAttrs)
+      ) {
+        at("fake-button", "warn", "Use a button or a link so it works from the keyboard.");
+      }
+    }
+
     if (isClosing) {
       // Find nearest matching open tag on the stack
       let openIdx = -1;
@@ -452,6 +509,10 @@ function extractUiItems(source, ext) {
       stack.length = openIdx;
 
       const inner = clean.slice(open.contentStart, match.index);
+      if (["button", "iconbutton", "a"].includes(open.tagLower) && isUnnamedControl(open.rawAttrs, inner)) {
+        nested.push({ rule: "unnamed-control", severity: "warn", line: open.line, snippet: `<${open.rawTag}>${inner}`,
+          message: "Add an aria-label that names the action." });
+      }
       const hasNestedBlock =
         /<(?:div|section|article|main|header|footer|form|ul|ol|table|h[1-6]|p|button|dialog|label|Card[A-Za-z]*)\b/i.test(
           inner
@@ -492,6 +553,7 @@ function extractUiItems(source, ext) {
       }
       stack.push({
         rawTag,
+        rawAttrs,
         tagLower,
         className,
         isModal,
@@ -1084,6 +1146,24 @@ function checkSource(clean, findings, filePath) {
     }
     if (base.some((t) => EFFECT_TOKEN.test(t))) {
       report("decorative-effect", "warn", "Remove decorative gradients and glows.");
+    }
+    if (base.includes("transition-all")) {
+      report("transition-all", "warn", "Name the properties that change.");
+    }
+    if (base.some((t) => LAYOUT_TRANSITION_TOKEN.test(t))) {
+      report("layout-animation", "warn", "Animate transform or opacity; this moves the layout on every frame.");
+    }
+    if (base.includes("ease-in")) {
+      report("ease-in", "warn", "Use ease-out; ease-in starts slowly and feels late.");
+    }
+    // Dialogs and panels take focus from code, so only controls need a visible ring.
+    const tag = clean.slice(Math.max(0, match.index - 600), match.index).match(/<([A-Za-z][\w.]*)(?![\s\S]*<[A-Za-z])/)?.[1] ?? "";
+    if (
+      FOCUSABLE_TAG.test(tag) &&
+      base.some((t) => t === "outline-none" || t === "outline-hidden") &&
+      !raw.some((t) => FOCUS_STYLE_TOKEN.test(t))
+    ) {
+      report("removed-focus", "warn", "Add a visible focus-visible style.");
     }
     // Small and round, so skeleton avatars using animate-pulse pass.
     const isDot =
